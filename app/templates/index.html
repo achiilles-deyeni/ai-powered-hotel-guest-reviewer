@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Guest Reviewer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;0,900;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --coral: #ff6b6b;
+        --yellow: #ffd93d;
+        --teal: #06d6a0;
+        --blue: #118ab2;
+        --purple: #845ec2;
+        --pink: #ff9671;
+        --dark: #1a1a2e;
+        --card-bg: #ffffff;
+        --text: #1a1a2e;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+        min-height: 100vh;
+        padding: 2rem 1rem;
+        color: var(--text);
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      /* Animated background blobs */
+      .blob {
+        position: fixed;
+        border-radius: 50%;
+        filter: blur(80px);
+        opacity: 0.25;
+        z-index: 0;
+        animation: blobFloat 8s ease-in-out infinite alternate;
+      }
+      .blob-1 {
+        width: 500px;
+        height: 500px;
+        background: var(--coral);
+        top: -100px;
+        left: -150px;
+        animation-duration: 9s;
+      }
+      .blob-2 {
+        width: 400px;
+        height: 400px;
+        background: var(--teal);
+        bottom: -100px;
+        right: -100px;
+        animation-duration: 11s;
+        animation-delay: -3s;
+      }
+      .blob-3 {
+        width: 300px;
+        height: 300px;
+        background: var(--yellow);
+        top: 40%;
+        left: 60%;
+        animation-duration: 7s;
+        animation-delay: -5s;
+      }
+      @keyframes blobFloat {
+        from {
+          transform: translate(0, 0) scale(1);
+        }
+        to {
+          transform: translate(30px, 20px) scale(1.1);
+        }
+      }
+
+      .wrapper {
+        position: relative;
+        z-index: 1;
+        max-width: 860px;
+        margin: 0 auto;
+      }
+
+      /* Header */
+      .header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+        animation: slideDown 0.7s ease both;
+      }
+      .header .badge {
+        display: inline-block;
+        background: linear-gradient(135deg, var(--coral), var(--pink));
+        color: white;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        padding: 0.35rem 1rem;
+        border-radius: 999px;
+        margin-bottom: 1rem;
+      }
+      .header h1 {
+        font-family: "Fraunces", serif;
+        font-size: clamp(2.2rem, 6vw, 3.5rem);
+        font-weight: 900;
+        color: #ffffff;
+        line-height: 1.1;
+      }
+      .header h1 span {
+        background: linear-gradient(90deg, var(--yellow), var(--coral));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .header p {
+        margin-top: 0.75rem;
+        color: rgba(255, 255, 255, 0.65);
+        font-size: 1.05rem;
+      }
+      @keyframes slideDown {
+        from {
+          opacity: 0;
+          transform: translateY(-30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Progress bar */
+      .progress-wrap {
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 999px;
+        height: 8px;
+        margin-bottom: 2rem;
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--teal), var(--yellow));
+        width: 0%;
+        transition: width 0.4s ease;
+      }
+      .progress-label {
+        display: flex;
+        justify-content: space-between;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 0.82rem;
+        margin-bottom: 0.4rem;
+      }
+
+      /* Survey cards */
+      .survey-grid {
+        display: grid;
+        gap: 1.2rem;
+      }
+
+      .survey-card {
+        background: rgba(255, 255, 255, 0.97);
+        border-radius: 20px;
+        padding: 1.4rem 1.5rem;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+        border: 2px solid transparent;
+        transition:
+          border-color 0.3s,
+          transform 0.25s,
+          box-shadow 0.25s;
+        animation: cardIn 0.5s ease both;
+      }
+      .survey-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+      }
+      .survey-card.answered {
+        border-color: var(--teal);
+      }
+      @keyframes cardIn {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .q-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .q-num {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+        color: white;
+      }
+      .survey-card:nth-child(1) .q-num {
+        background: var(--coral);
+      }
+      .survey-card:nth-child(2) .q-num {
+        background: var(--teal);
+      }
+      .survey-card:nth-child(3) .q-num {
+        background: var(--purple);
+      }
+      .survey-card:nth-child(4) .q-num {
+        background: var(--blue);
+      }
+      .survey-card:nth-child(5) .q-num {
+        background: var(--pink);
+      }
+      .survey-card:nth-child(6) .q-num {
+        background: #f59e0b;
+      }
+      .survey-card:nth-child(7) .q-num {
+        background: var(--coral);
+      }
+      .survey-card:nth-child(8) .q-num {
+        background: var(--teal);
+      }
+      .survey-card:nth-child(9) .q-num {
+        background: var(--purple);
+      }
+      .survey-card:nth-child(10) .q-num {
+        background: var(--blue);
+      }
+
+      .q-header h3 {
+        font-size: 0.97rem;
+        font-weight: 700;
+        color: var(--dark);
+        line-height: 1.4;
+      }
+
+      .choices {
+        display: grid;
+        gap: 0.5rem;
+      }
+
+      .choice {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.6rem 0.9rem;
+        border-radius: 12px;
+        border: 1.5px solid var(--border);
+        background: #fafafa;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        position: relative;
+        overflow: hidden;
+        user-select: none;
+      }
+      .choice input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+      }
+      .radio-dot {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 2px solid #d1d5db;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+      }
+      .radio-dot::after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: white;
+        transform: scale(0);
+        transition: transform 0.2s;
+      }
+      .choice-emoji {
+        font-size: 1.15rem;
+        line-height: 1;
+      }
+      .choice-text {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: #374151;
+      }
+
+      .choice:hover {
+        border-color: #9ca3af;
+        background: #f3f4f6;
+      }
+      .choice.selected {
+        border-color: var(--teal);
+        background: #f0fdf9;
+      }
+      .choice.selected .radio-dot {
+        border-color: var(--teal);
+        background: var(--teal);
+      }
+      .choice.selected .radio-dot::after {
+        transform: scale(1);
+      }
+      .choice.selected .choice-text {
+        color: #065f46;
+        font-weight: 700;
+      }
+
+      /* Choice color theming per card */
+      .survey-card:nth-child(2) .choice.selected {
+        border-color: var(--blue);
+        background: #eff6ff;
+      }
+      .survey-card:nth-child(2) .choice.selected .radio-dot {
+        border-color: var(--blue);
+        background: var(--blue);
+      }
+      .survey-card:nth-child(2) .choice.selected .choice-text {
+        color: #1e3a5f;
+      }
+      .survey-card:nth-child(3) .choice.selected {
+        border-color: var(--purple);
+        background: #faf5ff;
+      }
+      .survey-card:nth-child(3) .choice.selected .radio-dot {
+        border-color: var(--purple);
+        background: var(--purple);
+      }
+      .survey-card:nth-child(3) .choice.selected .choice-text {
+        color: #4a1d96;
+      }
+      .survey-card:nth-child(5) .choice.selected {
+        border-color: var(--coral);
+        background: #fff5f5;
+      }
+      .survey-card:nth-child(5) .choice.selected .radio-dot {
+        border-color: var(--coral);
+        background: var(--coral);
+      }
+      .survey-card:nth-child(5) .choice.selected .choice-text {
+        color: #7f1d1d;
+      }
+
+      /* Ripple */
+      .ripple {
+        position: absolute;
+        border-radius: 50%;
+        background: rgba(6, 214, 160, 0.25);
+        transform: scale(0);
+        animation: rippleAnim 0.5s ease-out forwards;
+        pointer-events: none;
+      }
+      @keyframes rippleAnim {
+        to {
+          transform: scale(4);
+          opacity: 0;
+        }
+      }
+
+      /* Submit area */
+      .submit-area {
+        margin-top: 2rem;
+        text-align: center;
+      }
+
+      .submit-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        background: linear-gradient(135deg, var(--coral), #ff4757);
+        color: white;
+        font-family: "Plus Jakarta Sans", sans-serif;
+        font-weight: 800;
+        font-size: 1.05rem;
+        padding: 0.9rem 2.5rem;
+        border-radius: 999px;
+        border: none;
+        cursor: pointer;
+        box-shadow: 0 8px 24px rgba(255, 107, 107, 0.45);
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s,
+          opacity 0.2s;
+        position: relative;
+        overflow: hidden;
+      }
+      .submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(255, 107, 107, 0.55);
+      }
+      .submit-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .submit-btn .btn-icon {
+        font-size: 1.2rem;
+      }
+
+      .status-msg {
+        margin-top: 1rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        min-height: 1.4em;
+        color: rgba(255, 255, 255, 0.75);
+      }
+      .status-msg.ok {
+        color: var(--teal);
+      }
+      .status-msg.error {
+        color: var(--coral);
+      }
+
+      /* Results */
+      .results {
+        display: none;
+        margin-top: 2.5rem;
+        animation: fadeUp 0.6s ease both;
+      }
+      .results.visible {
+        display: block;
+      }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(30px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .results-header {
+        text-align: center;
+        margin-bottom: 1.5rem;
+      }
+      .results-header h2 {
+        font-family: "Fraunces", serif;
+        font-size: 1.8rem;
+        color: white;
+        font-weight: 900;
+      }
+      .results-header p {
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 0.9rem;
+        margin-top: 0.3rem;
+      }
+
+      .panels {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 1.2rem;
+      }
+
+      .panel {
+        background: rgba(255, 255, 255, 0.97);
+        border-radius: 20px;
+        padding: 1.3rem 1.5rem;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+        position: relative;
+        overflow: hidden;
+      }
+      .panel::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+      }
+      .panel.sentiment::before {
+        background: linear-gradient(90deg, var(--coral), var(--yellow));
+      }
+      .panel.positive::before {
+        background: linear-gradient(90deg, var(--teal), #34d399);
+      }
+      .panel.negative::before {
+        background: linear-gradient(90deg, var(--coral), var(--purple));
+      }
+      .panel.actions::before {
+        background: linear-gradient(90deg, var(--blue), var(--purple));
+      }
+
+      .panel h3 {
+        font-weight: 800;
+        font-size: 1rem;
+        color: var(--dark);
+        margin-bottom: 0.2rem;
+      }
+      .panel .panel-sub {
+        font-size: 0.82rem;
+        color: var(--muted);
+        margin-bottom: 1rem;
+      }
+
+      /* Donut chart */
+      .donut-wrap {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        margin-top: 0.5rem;
+      }
+      .donut-svg {
+        flex-shrink: 0;
+      }
+      .donut-legend {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+      .legend-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      /* Bar rows */
+      .bar-row {
+        margin-top: 0.7rem;
+      }
+      .bar-label-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.82rem;
+        margin-bottom: 0.3rem;
+      }
+      .bar-label {
+        font-weight: 700;
+        color: var(--dark);
+      }
+      .bar-val {
+        font-weight: 800;
+        color: var(--muted);
+      }
+      .bar-track {
+        height: 10px;
+        background: #f3f4f6;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: inherit;
+        width: 0;
+        transition: width 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .bar-fill.pos {
+        background: linear-gradient(90deg, var(--teal), #34d399);
+      }
+      .bar-fill.neg {
+        background: linear-gradient(90deg, var(--coral), #ff4757);
+      }
+      .bar-fill.theme-1 {
+        background: linear-gradient(90deg, var(--blue), var(--purple));
+      }
+      .bar-fill.theme-2 {
+        background: linear-gradient(90deg, var(--purple), var(--coral));
+      }
+      .bar-fill.theme-3 {
+        background: linear-gradient(90deg, var(--yellow), var(--pink));
+      }
+      .bar-fill.theme-4 {
+        background: linear-gradient(90deg, var(--teal), var(--blue));
+      }
+
+      /* Themed action cards */
+      .action-item {
+        display: flex;
+        gap: 0.6rem;
+        align-items: flex-start;
+        padding: 0.6rem 0.8rem;
+        border-radius: 12px;
+        margin-bottom: 0.5rem;
+        font-size: 0.84rem;
+      }
+      .action-item:nth-child(1) {
+        background: #fff0f0;
+      }
+      .action-item:nth-child(2) {
+        background: #f0f9ff;
+      }
+      .action-item:nth-child(3) {
+        background: #f5f3ff;
+      }
+      .action-icon {
+        font-size: 1rem;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+      .action-title {
+        font-weight: 700;
+        color: var(--dark);
+        font-size: 0.82rem;
+      }
+      .action-desc {
+        color: #4b5563;
+        margin-top: 0.1rem;
+        line-height: 1.4;
+      }
+
+      /* Theme list */
+      .theme-tag-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: 0.5rem;
+      }
+      .theme-tag {
+        padding: 0.3rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+      .theme-tag.pos {
+        background: #d1fae5;
+        color: #065f46;
+      }
+      .theme-tag.neg {
+        background: #fee2e2;
+        color: #7f1d1d;
+      }
+
+      /* Confetti canvas */
+      #confetti-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 999;
+      }
+
+      /* Stagger animation for survey cards */
+      .survey-card:nth-child(1) {
+        animation-delay: 0.05s;
+      }
+      .survey-card:nth-child(2) {
+        animation-delay: 0.1s;
+      }
+      .survey-card:nth-child(3) {
+        animation-delay: 0.15s;
+      }
+      .survey-card:nth-child(4) {
+        animation-delay: 0.2s;
+      }
+      .survey-card:nth-child(5) {
+        animation-delay: 0.25s;
+      }
+      .survey-card:nth-child(6) {
+        animation-delay: 0.3s;
+      }
+      .survey-card:nth-child(7) {
+        animation-delay: 0.35s;
+      }
+      .survey-card:nth-child(8) {
+        animation-delay: 0.4s;
+      }
+      .survey-card:nth-child(9) {
+        animation-delay: 0.45s;
+      }
+      .survey-card:nth-child(10) {
+        animation-delay: 0.5s;
+      }
+
+      /* Spinner */
+      .spinner {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border: 2.5px solid rgba(255, 255, 255, 0.4);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        vertical-align: middle;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti-canvas"></canvas>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <div class="wrapper">
+      <div class="header">
+        <div class="badge">✦ AI-Powered Analysis</div>
+        <h1>Guest <span>Reviewer</span></h1>
+        <p>Answer the survey — get instant sentiment insights & action plans</p>
+      </div>
+
+      <div class="progress-label">
+        <span id="prog-text">0 of 10 answered</span>
+        <span id="prog-pct">0%</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill" id="prog-fill"></div>
+      </div>
+
+      <div class="survey-grid" id="survey-grid"></div>
+
+      <div class="submit-area">
+        <button class="submit-btn" id="submit-btn">
+          <span class="btn-icon">✨</span> Analyze My Feedback
+        </button>
+        <div class="status-msg" id="status-msg"></div>
+      </div>
+
+      <div class="results" id="results"></div>
+    </div>
+
+    <script>
+      const QUESTIONS = [
+        {
+          name: "overall_stay",
+          text: "How would you rate your overall stay?",
+          choices: [
+            { value: "Excellent", emoji: "🌟" },
+            { value: "Good", emoji: "😊" },
+            { value: "Average", emoji: "😐" },
+            { value: "Poor", emoji: "😕" },
+          ],
+        },
+        {
+          name: "cleanliness",
+          text: "How satisfied were you with room cleanliness?",
+          choices: [
+            { value: "Very satisfied", emoji: "✨" },
+            { value: "Satisfied", emoji: "👍" },
+            { value: "Neutral", emoji: "🤷" },
+            { value: "Dissatisfied", emoji: "👎" },
+          ],
+        },
+        {
+          name: "staff_behavior",
+          text: "How would you describe the hotel staff?",
+          choices: [
+            { value: "Very friendly", emoji: "🤗" },
+            { value: "Friendly", emoji: "😄" },
+            { value: "Unprofessional", emoji: "😒" },
+            { value: "Very rude", emoji: "😠" },
+          ],
+        },
+        {
+          name: "room_comfort",
+          text: "How comfortable was your room?",
+          choices: [
+            { value: "Extremely comfortable", emoji: "🛏️" },
+            { value: "Comfortable", emoji: "😌" },
+            { value: "Slightly uncomfortable", emoji: "😬" },
+            { value: "Very uncomfortable", emoji: "😫" },
+          ],
+        },
+        {
+          name: "facilities",
+          text: "Rate the facilities (WiFi, gym, pool):",
+          choices: [
+            { value: "Excellent", emoji: "🏊" },
+            { value: "Good", emoji: "💪" },
+            { value: "Fair", emoji: "📶" },
+            { value: "Poor", emoji: "📵" },
+          ],
+        },
+        {
+          name: "experience",
+          text: "Which best describes your overall experience?",
+          choices: [
+            { value: "I loved my stay and would return", emoji: "❤️" },
+            { value: "It was okay, nothing special", emoji: "🙂" },
+            { value: "I had several issues", emoji: "⚠️" },
+            { value: "I would not recommend this hotel", emoji: "🚫" },
+          ],
+        },
+        {
+          name: "recommendation",
+          text: "How likely are you to recommend this hotel?",
+          choices: [
+            { value: "Very likely", emoji: "📣" },
+            { value: "Likely", emoji: "👌" },
+            { value: "Unlikely", emoji: "🤐" },
+            { value: "Very unlikely", emoji: "🙅" },
+          ],
+        },
+        {
+          name: "service_opinion",
+          text: "Choose the statement matching your service experience:",
+          choices: [
+            { value: "The service exceeded my expectations", emoji: "🚀" },
+            { value: "The service met my expectations", emoji: "✅" },
+            { value: "The service was below expectations", emoji: "📉" },
+            { value: "The service was terrible", emoji: "❌" },
+          ],
+        },
+        {
+          name: "value_for_money",
+          text: "What best describes the value for money?",
+          choices: [
+            { value: "Excellent value", emoji: "💎" },
+            { value: "Good value", emoji: "💰" },
+            { value: "Poor value", emoji: "😤" },
+            { value: "Very poor value", emoji: "💸" },
+          ],
+        },
+        {
+          name: "expectations",
+          text: "How did the hotel compare to expectations?",
+          choices: [
+            { value: "Much better", emoji: "🎉" },
+            { value: "As expected", emoji: "🤝" },
+            { value: "Worse", emoji: "😟" },
+            { value: "Much worse", emoji: "😡" },
+          ],
+        },
+      ];
+
+      const THEME_KEYWORDS = {
+        service: ["service", "support", "response", "help", "assist"],
+        staff: ["staff", "worker", "team", "manager", "reception"],
+        hospitality: ["hospitality", "welcome", "friendly", "courteous"],
+        cleanliness: ["clean", "dirty", "hygiene", "spotless", "filthy"],
+        environment: [
+          "environment",
+          "atmosphere",
+          "ambience",
+          "location",
+          "noisy",
+        ],
+        facilities: [
+          "ac",
+          "air",
+          "conditioner",
+          "facility",
+          "equipment",
+          "room",
+        ],
+        food: ["food", "breakfast", "meal", "restaurant"],
+        speed: ["slow", "fast", "delay", "quick", "late"],
+      };
+
+      const ACTIONS = {
+        service: {
+          icon: "📞",
+          text: "Train response workflows and monitor unresolved tickets daily.",
+        },
+        staff: {
+          icon: "👥",
+          text: "Schedule customer-care coaching and reinforce escalation standards.",
+        },
+        hospitality: {
+          icon: "🤝",
+          text: "Improve check-in touchpoints and greeting protocol.",
+        },
+        cleanliness: {
+          icon: "🧹",
+          text: "Increase cleaning audit frequency and checklist compliance.",
+        },
+        environment: {
+          icon: "🌿",
+          text: "Address noise, comfort, and ambiance issues reported.",
+        },
+        facilities: {
+          icon: "🔧",
+          text: "Prioritize facility maintenance with preventive checks.",
+        },
+        food: {
+          icon: "🍽️",
+          text: "Review food quality controls and guest menu feedback weekly.",
+        },
+        speed: {
+          icon: "⚡",
+          text: "Reduce waiting time by improving staffing and process flow.",
+        },
+      };
+
+      const state = {};
+      const grid = document.getElementById("survey-grid");
+      const submitBtn = document.getElementById("submit-btn");
+      const statusMsg = document.getElementById("status-msg");
+      const resultsDiv = document.getElementById("results");
+      const progFill = document.getElementById("prog-fill");
+      const progText = document.getElementById("prog-text");
+      const progPct = document.getElementById("prog-pct");
+
+      // Build survey cards
+      QUESTIONS.forEach((q, qi) => {
+        const card = document.createElement("section");
+        card.className = "survey-card";
+        card.innerHTML = `
+        <div class="q-header">
+          <div class="q-num">${qi + 1}</div>
+          <h3>${q.text}</h3>
+        </div>
+        <div class="choices">
+          ${q.choices
+            .map(
+              (c) => `
+            <label class="choice" data-q="${q.name}" data-v="${c.value}">
+              <input type="radio" name="${q.name}" value="${c.value}" />
+              <div class="radio-dot"></div>
+              <span class="choice-emoji">${c.emoji}</span>
+              <span class="choice-text">${c.value}</span>
+            </label>
+          `,
+            )
+            .join("")}
+        </div>
+      `;
+        grid.appendChild(card);
+      });
+
+      // Interactions
+      grid.addEventListener("click", (e) => {
+        const choice = e.target.closest(".choice");
+        if (!choice) return;
+        const name = choice.dataset.q;
+        const val = choice.dataset.v;
+        state[name] = val;
+
+        // Update radio state in DOM
+        const radio = choice.querySelector("input");
+        radio.checked = true;
+
+        // Deselect siblings
+        choice
+          .closest(".choices")
+          .querySelectorAll(".choice")
+          .forEach((c) => c.classList.remove("selected"));
+        choice.classList.add("selected");
+
+        // Mark card answered
+        choice.closest(".survey-card").classList.add("answered");
+
+        // Ripple
+        const ripple = document.createElement("span");
+        ripple.className = "ripple";
+        const rect = choice.getBoundingClientRect();
+        ripple.style.cssText = `width:60px;height:60px;left:${e.clientX - rect.left - 30}px;top:${e.clientY - rect.top - 30}px`;
+        choice.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 600);
+
+        updateProgress();
+      });
+
+      function updateProgress() {
+        const answered = Object.keys(state).length;
+        const pct = Math.round((answered / QUESTIONS.length) * 100);
+        progFill.style.width = pct + "%";
+        progText.textContent = `${answered} of ${QUESTIONS.length} answered`;
+        progPct.textContent = pct + "%";
+      }
+
+      function buildReview() {
+        const parts = [];
+        if (state.overall_stay)
+          parts.push(`Overall stay was ${state.overall_stay.toLowerCase()}.`);
+        if (state.cleanliness)
+          parts.push(
+            `Room cleanliness was ${state.cleanliness.toLowerCase()}.`,
+          );
+        if (state.staff_behavior)
+          parts.push(
+            `Staff behavior was ${state.staff_behavior.toLowerCase()}.`,
+          );
+        if (state.room_comfort)
+          parts.push(`The room was ${state.room_comfort.toLowerCase()}.`);
+        if (state.facilities)
+          parts.push(
+            `Facilities were rated ${state.facilities.toLowerCase()}.`,
+          );
+        if (state.experience) parts.push(`Experience: ${state.experience}.`);
+        if (state.recommendation)
+          parts.push(
+            `Likelihood to recommend: ${state.recommendation.toLowerCase()}.`,
+          );
+        if (state.service_opinion) parts.push(`${state.service_opinion}.`);
+        if (state.value_for_money)
+          parts.push(
+            `Value for money: ${state.value_for_money.toLowerCase()}.`,
+          );
+        if (state.expectations)
+          parts.push(
+            `The hotel was ${state.expectations.toLowerCase()} compared to expectations.`,
+          );
+        return parts.join(" ");
+      }
+
+      function tokenize(text) {
+        return String(text || "")
+          .toLowerCase()
+          .replace(/[^a-z\s]/g, " ")
+          .split(/\s+/)
+          .filter(Boolean);
+      }
+
+      function collectThemes(text) {
+        const tokens = new Set(tokenize(text));
+        const matched = [];
+        for (const [theme, words] of Object.entries(THEME_KEYWORDS)) {
+          if (words.some((w) => tokens.has(w))) matched.push(theme);
+        }
+        return matched.length ? matched : ["general"];
+      }
+
+      function pct(part, total) {
+        return total ? Math.round((part / total) * 100) : 0;
+      }
+
+      // Analyse with the local FastAPI backend and trained sentiment model.
+      async function analyzeReview(review) {
+        const payload = new FormData();
+        payload.append("review", review);
+
+        const res = await fetch("/submit_review", {
+          method: "POST",
+          body: payload,
+        });
+
+        if (!res.ok) throw new Error("Request failed");
+
+        const data = await res.json();
+        return {
+          sentiment: String(data.sentiment || "not liked").toLowerCase(),
+          confidence: Math.max(0, Math.min(Number(data.confidence) || 0.5, 1)),
+          model_source: data.model_source || "unknown",
+        };
+      }
+
+      submitBtn.addEventListener("click", async () => {
+        const review = buildReview();
+        if (review.length < 10) {
+          statusMsg.className = "status-msg error";
+          statusMsg.textContent = "Please answer at least one question first.";
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="spinner"></span> Analyzing…`;
+        statusMsg.className = "status-msg";
+        statusMsg.textContent = "Sending to AI…";
+        resultsDiv.className = "results";
+
+        try {
+          const result = await analyzeReview(review);
+          renderResults(review, result);
+          statusMsg.className = "status-msg ok";
+          statusMsg.textContent = "✓ Analysis complete!";
+          launchConfetti();
+        } catch (err) {
+          statusMsg.className = "status-msg error";
+          statusMsg.textContent = "Could not reach AI. Please try again.";
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = `<span class="btn-icon">✨</span> Analyze My Feedback`;
+        }
+      });
+
+      function renderResults(review, result) {
+        const isPositive = result.sentiment === "liked";
+        const confPct = Math.round(result.confidence * 100);
+        const themes = collectThemes(review);
+        const topThemes = themes.filter((t) => t !== "general").slice(0, 4);
+        const topActions = topThemes.filter((t) => !isPositive).slice(0, 3);
+        const fillClasses = ["theme-1", "theme-2", "theme-3", "theme-4"];
+
+        // Donut SVG
+        const radius = 48,
+          cx = 60,
+          cy = 60,
+          circ = 2 * Math.PI * radius;
+        const posArc =
+          circ * (isPositive ? result.confidence : 1 - result.confidence);
+        const negArc = circ - posArc;
+
+        const donutSVG = `
+        <svg class="donut-svg" width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="#f3f4f6" stroke-width="14"/>
+          <circle cx="${cx}" cy="${cy}" r="${radius}" fill="none"
+            stroke="${isPositive ? "#06D6A0" : "#FF6B6B"}" stroke-width="14"
+            stroke-dasharray="${posArc} ${negArc}"
+            stroke-dashoffset="${circ * 0.25}"
+            stroke-linecap="round"/>
+          <text x="${cx}" y="${cy - 6}" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="20" font-weight="800" fill="${isPositive ? "#059669" : "#dc2626"}">${confPct}%</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#9ca3af">${isPositive ? "POSITIVE" : "NEGATIVE"}</text>
+        </svg>`;
+
+        resultsDiv.innerHTML = `
+        <div class="results-header">
+          <h2>${isPositive ? "🎉 Glowing Review!" : "⚠️ Areas for Improvement"}</h2>
+          <p>AI analysis of your survey responses</p>
+        </div>
+        <div class="panels">
+
+          <div class="panel sentiment">
+            <h3>Sentiment Analysis</h3>
+            <p class="panel-sub">AI confidence score</p>
+            <div class="donut-wrap">
+              ${donutSVG}
+              <div class="donut-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:#06D6A0"></div> Positive</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#FF6B6B"></div> Negative</div>
+                <div class="legend-item" style="margin-top:0.5rem;font-size:0.78rem;color:#6b7280;">Verdict: <strong style="color:${isPositive ? "#059669" : "#dc2626"}">${isPositive ? "Liked ✓" : "Not liked ✗"}</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel positive">
+            <h3>${isPositive ? "Praise Themes" : "Detected Themes"}</h3>
+            <p class="panel-sub">Topics from your feedback</p>
+            ${
+              topThemes.length
+                ? topThemes
+                    .map(
+                      (t, i) => `
+              <div class="bar-row">
+                <div class="bar-label-row">
+                  <span class="bar-label">${t.replaceAll("_", " / ")}</span>
+                  <span class="bar-val">${85 - i * 12}%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill ${fillClasses[i]}" data-w="${85 - i * 12}"></div></div>
+              </div>`,
+                    )
+                    .join("")
+                : `<p style="color:#6b7280;font-size:0.9rem;margin-top:0.5rem">No themes detected.</p>`
+            }
+            <div class="theme-tag-row" style="margin-top:1rem">
+              ${topThemes.map((t) => `<span class="theme-tag ${isPositive ? "pos" : "neg"}">${t}</span>`).join("")}
+            </div>
+          </div>
+
+          <div class="panel negative">
+            <h3>Issue Breakdown</h3>
+            <p class="panel-sub">Satisfaction vs friction</p>
+            <div class="bar-row">
+              <div class="bar-label-row"><span class="bar-label">Satisfied</span><span class="bar-val">${isPositive ? confPct : 100 - confPct}%</span></div>
+              <div class="bar-track"><div class="bar-fill pos" data-w="${isPositive ? confPct : 100 - confPct}"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-label-row"><span class="bar-label">Friction</span><span class="bar-val">${isPositive ? 100 - confPct : confPct}%</span></div>
+              <div class="bar-track"><div class="bar-fill neg" data-w="${isPositive ? 100 - confPct : confPct}"></div></div>
+            </div>
+            <div style="margin-top:1rem;padding:0.7rem;border-radius:12px;background:${isPositive ? "#d1fae5" : "#fee2e2"};font-size:0.84rem;font-weight:600;color:${isPositive ? "#065f46" : "#7f1d1d"};">
+              ${isPositive ? "✓ Guest likely to recommend this hotel." : "✗ Guest may share negative feedback."}
+            </div>
+          </div>
+
+          <div class="panel actions">
+            <h3>Suggested Actions</h3>
+            <p class="panel-sub">${isPositive ? "Keep up the great work!" : "Priority improvements"}</p>
+            ${
+              isPositive
+                ? `<div class="action-item"><div><div class="action-title">🌟 Maintain excellence</div><div class="action-desc">Share this positive feedback with your team to sustain high standards.</div></div></div>
+                 <div class="action-item"><div><div class="action-title">📣 Invite a public review</div><div class="action-desc">Happy guests are your best marketing. Ask them to post on TripAdvisor or Google.</div></div></div>`
+                : topActions.length
+                  ? topActions
+                      .map((t, i) => {
+                        const a = ACTIONS[t] || {
+                          icon: "📋",
+                          text: "Assign a team to investigate this feedback.",
+                        };
+                        return `<div class="action-item"><span class="action-icon">${a.icon}</span><div><div class="action-title">${t.replaceAll("_", " / ")}</div><div class="action-desc">${a.text}</div></div></div>`;
+                      })
+                      .join("")
+                  : `<div class="action-item"><div><div class="action-title">📋 Review feedback</div><div class="action-desc">Conduct a team debrief to address guest concerns.</div></div></div>`
+            }
+          </div>
+
+        </div>`;
+
+        resultsDiv.className = "results visible";
+
+        // Animate bars after render
+        setTimeout(() => {
+          resultsDiv.querySelectorAll(".bar-fill[data-w]").forEach((el) => {
+            el.style.width = el.dataset.w + "%";
+          });
+        }, 100);
+      }
+
+      // Confetti
+      function launchConfetti() {
+        const canvas = document.getElementById("confetti-canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = [
+          "#FF6B6B",
+          "#FFD93D",
+          "#06D6A0",
+          "#118AB2",
+          "#845EC2",
+          "#FF9671",
+        ];
+        const pieces = Array.from({ length: 120 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * -canvas.height,
+          w: 8 + Math.random() * 10,
+          h: 4 + Math.random() * 6,
+          angle: Math.random() * 360,
+          speed: 2 + Math.random() * 4,
+          spin: (Math.random() - 0.5) * 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+        }));
+
+        let frame;
+        let lifetime = 0;
+
+        function draw() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          pieces.forEach((p) => {
+            p.y += p.speed;
+            p.angle += p.spin;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.angle * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.max(0, 1 - lifetime / 120);
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          lifetime++;
+          if (lifetime < 160) frame = requestAnimationFrame(draw);
+          else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        cancelAnimationFrame(frame);
+        lifetime = 0;
+        draw();
+      }
+    </script>
+  </body>
+</html>

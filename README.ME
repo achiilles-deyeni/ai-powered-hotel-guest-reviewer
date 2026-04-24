@@ -1,0 +1,135 @@
+Hotel Guest Reviewer API
+========================
+
+Simple sentiment analysis web app for hotel reviews, built with FastAPI.
+
+Users can submit a review from a browser UI and receive:
+- sentiment label: `liked` or `not liked`
+- confidence score
+- model source (`ml-model` or fallback)
+
+Features
+--------
+- FastAPI backend with HTML frontend (Jinja2 template)
+- POST endpoint for sentiment prediction
+- Trained model loading via `joblib` from `app/models/hotel_review_model.pkl`
+- Automatic fallback heuristic when model is missing or incompatible
+- Docker Compose support for local containerized run
+
+Project Structure
+-----------------
+```
+ai_project/
+|-- app/
+|   |-- app.py                # Main FastAPI app
+|   |-- templates/
+|   |   `-- index.html        # Web UI
+|   `-- models/
+|       |-- hotel_review_model.pkl
+|       `-- hotel_review.tsv
+|-- requirements.txt
+|-- docker-compose.yml
+`-- README.ME
+```
+
+Tech Stack
+----------
+- Python
+- FastAPI
+- Uvicorn
+- scikit-learn, pandas, numpy
+- nltk
+- Jinja2
+
+Prerequisites
+-------------
+- Python 3.11+ recommended
+- pip
+- Optional: Docker + Docker Compose
+
+Local Setup (Without Docker)
+----------------------------
+1. Create and activate a virtual environment.
+
+Windows (PowerShell):
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+macOS/Linux:
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+2. Install dependencies.
+
+```bash
+pip install -r requirements.txt
+```
+
+3. Run the API server.
+
+```bash
+uvicorn app.app:app --host 0.0.0.0 --port 8000 --reload
+```
+
+4. Open the app.
+
+- UI: http://localhost:8000/
+- Swagger Docs: http://localhost:8000/docs
+
+Run with Docker Compose
+-----------------------
+```bash
+docker compose up --build
+```
+
+The service runs on:
+- http://localhost:8000/
+
+Note: `docker-compose.yml` installs dependencies at container startup and runs:
+`uvicorn app.app:app --host 0.0.0.0 --port 8000 --reload`
+
+API Endpoints
+-------------
+### `GET /`
+Returns the HTML page where users can submit reviews.
+
+### `POST /submit_review`
+Accepts form field `review` and returns analysis result.
+
+Example response:
+```json
+{
+	"message": "Review analyzed successfully",
+	"review": "The room was clean and staff were friendly",
+	"sentiment": "liked",
+	"confidence": 0.87,
+	"model_source": "ml-model"
+}
+```
+
+Model Behavior
+--------------
+- If `app/models/hotel_review_model.pkl` is present and valid, prediction uses the ML model.
+- If the model is missing or incompatible with expected input, the app falls back to a keyword-based heuristic.
+- Heuristic output is returned with `model_source: heuristic-fallback` (or `incompatible-model-fallback`).
+
+Data Files
+----------
+- `app/models/hotel_review.tsv`: training/reference data file
+- `app/models/hotel_review_model.pkl`: serialized model bundle used at runtime
+
+Troubleshooting
+---------------
+- If you see NLTK stopword errors, the app already includes a fallback stopword set.
+- If predictions are always fallback-based, verify that `hotel_review_model.pkl` exists and can be loaded by `joblib`.
+- If port 8000 is busy, start with another port:
+	`uvicorn app.app:app --host 0.0.0.0 --port 8001 --reload`
+
+Notes
+-----
+- `app/main.py` references `backend.app`; the active runtime entrypoint in this repository is `app/app.py`.
+- For production, run without `--reload` and use a production process manager as needed.
